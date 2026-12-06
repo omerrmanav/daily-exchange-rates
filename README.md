@@ -8,27 +8,27 @@ no server, no manual work required.
 ## Current rates
 
 <!-- KUR-BASLA -->
-**Last updated:** 2026-12-05 16:54 (Turkey time)
+**Last updated:** 2026-12-06 17:02 (Turkey time)
 
 ### Top 5 Global Currencies (vs USD)
 
 | Currency | Code | Rate (per 1 USD) |
 |----------|------|-------------------|
 | US Dollar | USD | 1.0000 (base) |
-| Euro | EUR | 0.9240 |
-| British Pound | GBP | 0.7705 |
-| Japanese Yen | JPY | 160.8500 |
-| Chinese Yuan | CNY | 6.6593 |
+| Euro | EUR | 0.9241 |
+| British Pound | GBP | 0.7706 |
+| Japanese Yen | JPY | 160.8600 |
+| Chinese Yuan | CNY | 6.6622 |
 
 ### Turkish Lira (TRY) Cross Rates
 
 | From | To TRY |
 |------|--------|
-| 1 USD | 50.9510 |
-| 1 EUR | 55.1412 |
-| 1 GBP | 66.1246 |
+| 1 USD | 50.9570 |
+| 1 EUR | 55.1405 |
+| 1 GBP | 66.1273 |
 | 1 JPY | 0.3168 |
-| 1 CNY | 7.6511 |
+| 1 CNY | 7.6487 |
 <!-- KUR-BITIR -->
 
 ## What this is for
