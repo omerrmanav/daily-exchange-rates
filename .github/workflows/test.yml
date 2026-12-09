@@ -1,9 +1,10 @@
+
 name: Kur Güncelle
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 5 * * *'   # UTC 05:00 (08:00 Turkey time)
+    - cron: '0 5 * * *' # UTC 05:00 (Türkiye 08:00)
 
 permissions:
   contents: write
@@ -11,22 +12,57 @@ permissions:
 jobs:
   update-rates:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
 
       - name: Fetch rates
-        run: curl -s "https://api.frankfurter.dev/v2/rates?base=USD&quotes=EUR,GBP,JPY,CNY,TRY" -o rates.json
+        run: |
+          curl --fail --show-error --location \
+            --connect-timeout 15 \
+            --max-time 30 \
+            --retry 3 \
+            --retry-delay 5 \
+            "https://api.frankfurter.dev/v2/rates?base=USD&quotes=EUR,GBP,JPY,CNY,TRY" \
+            -o rates.json
+
+      - name: Validate rates
+        run: |
+          python3 - <<'PY'
+          import json
+
+          with open('rates.json') as f:
+              data = json.load(f)
+
+          required = {'EUR', 'GBP', 'JPY', 'CNY', 'TRY'}
+          rates = {r['quote']: r['rate'] for r in data}
+
+          missing = required - rates.keys()
+
+          if missing:
+              raise ValueError(f"Missing rates: {missing}")
+
+          if any(rates[c] <= 0 for c in required):
+              raise ValueError("Invalid exchange rate detected")
+
+          print("Exchange rates validated successfully.")
+          PY
 
       - name: Update README
         run: |
           DATE=$(TZ='Europe/Istanbul' date +"%Y-%m-%d %H:%M")
           export DATE
+
           python3 << 'PYEOF'
           import os, re, json
 
           date = os.environ['DATE']
-          rates = {r['quote']: r['rate'] for r in json.load(open('rates.json'))}
+
+          with open('rates.json') as f:
+              data = json.load(f)
+
+          rates = {r['quote']: r['rate'] for r in data}
 
           usd_eur = rates['EUR']
           usd_gbp = rates['GBP']
@@ -67,18 +103,33 @@ jobs:
               content = f.read()
 
           if '<!-- KUR-BASLA -->' in content:
-              new_content = re.sub(r'<!-- KUR-BASLA -->.*?<!-- KUR-BITIR -->', block, content, flags=re.DOTALL)
+              pattern = r'<!-- KUR-BASLA -->.*?<!-- KUR-BITIR -->'
+
+              if not re.search(pattern, content, flags=re.DOTALL):
+                  raise ValueError("KUR markers are incomplete in README.md")
+
+              new_content = re.sub(
+                  pattern, lambda _: block, content, flags=re.DOTALL
+              )
           else:
               new_content = content.rstrip() + '\n\n' + block + '\n'
 
           with open('README.md', 'w') as f:
               f.write(new_content)
+
+          print("README updated successfully.")
           PYEOF
 
       - name: Commit changes
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add rates.json README.md
-          git diff --cached --quiet && echo "No changes" || git commit -m "Update rates: $(date -u +%Y-%m-%d)"
-          git push
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update rates: $(date -u +%Y-%m-%d)"
+            git push
+          fi
